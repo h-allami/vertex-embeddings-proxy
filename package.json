@@ -1,0 +1,12 @@
+{
+  "name": "vertex-embeddings-proxy",
+  "version": "0.1.0",
+  "description": "Local OpenAI-compatible /v1/embeddings endpoint that calls Google Vertex AI embedding models with a service account. Zero dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/"
+  }
+}

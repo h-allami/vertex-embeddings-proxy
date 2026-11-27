@@ -1,0 +1,49 @@
+# Draft: feature request for openclaw/openclaw
+
+Not submitted. Per CONTRIBUTING.md, new features should start as a GitHub issue (feature request template) or in Discord, and "most features are not accepted and should be third party plugins using the plugin SDK". The first question to the maintainers should therefore be: would a native Vertex branch be accepted in the bundled Google plugin, or should this ship as a plugin?
+
+## Title
+
+Memory search: embeddings through Vertex AI (service account or ADC)
+
+## Problem
+
+Enterprise users who run Gemini through Vertex AI (IAM, service accounts, regional endpoints, their own cloud agreement) can use `google-vertex` for chat, but cannot use Gemini embeddings for memory search:
+
+- The built-in `gemini` embedding adapter targets the Gemini Developer API (`generativelanguage.googleapis.com`, API key). With only Vertex credentials, memory search fails with: `No API key found for provider "google"`.
+- The adapter appends AI Studio method names to the configured base URL. Pointing `memory.search.remote.baseUrl` at a Vertex project path does not help: on Vertex, `gemini-embedding-001` is served through `:predict`.
+
+Evidence (service account, project path `projects/<project>/locations/global/publishers/google/models/gemini-embedding-001`):
+
+| Call | Result |
+| --- | --- |
+| `:embedContent` with an AI Studio style body | 404, publisher model not found |
+| `:batchEmbedContents` | 404 in every variant (omitted model, full resource name) |
+| `:predict` with `instances[].content` | works: 3072 dimensions, `parameters.outputDimensionality` 768 works, `task_type` accepted |
+| `text-embedding-005` `:predict` | works: 768 dimensions, at most 250 instances per request (251 returns a 400 stating the limit) |
+
+Both models also worked in `me-central1`.
+
+## Proposed solution
+
+Add a Vertex embedding branch to the bundled Google plugin (or a separate plugin), selectable as `memory.search.provider: google-vertex`:
+
+- Reuse the credentials and `GOOGLE_CLOUD_PROJECT` / `GOOGLE_CLOUD_LOCATION` handling of the existing `google-vertex` provider.
+- Endpoint: `https://{location-}aiplatform.googleapis.com/v1/projects/{project}/locations/{location}/publishers/google/models/{model}:predict`.
+- Request: `{ "instances": [{ "content": text, "task_type": "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT" }], "parameters": { "outputDimensionality": n } }`.
+- Response: `predictions[].embeddings.values` (token counts in `statistics.token_count`).
+- Keep the existing normalisation, dimension checks and retry handling. Split batches to the model's instance limit and shrink when Vertex states a lower limit.
+
+## Alternatives considered
+
+- AI Studio API key: works with the current adapter but sits outside the enterprise project's governance.
+- Local embeddings (llama.cpp, EmbeddingGemma): fine for small stores, but the data then lives on the Gateway host and the embedding model differs from the chat provider.
+- An OpenAI-compatible proxy in front of Vertex (LiteLLM, or a small purpose-built service): works today. A reference implementation is at vertex-embeddings-proxy (link to be added when published). Native support would remove an extra always-on service.
+
+## Impact
+
+Enterprise and regulated users keep embeddings inside their own cloud tenant and region without running a translator.
+
+## Environment
+
+OpenClaw 2026.11.6, macOS, Node 26, Vertex AI project in the global location, service account with the Vertex AI user role.
