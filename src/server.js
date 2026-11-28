@@ -63,11 +63,20 @@ function readBody(req, limit) {
  */
 export function createHandler(cfg, tokens, deps = {}) {
   return async (req, res) => {
+    // 'meta' collects facts about this request for the log line (how many texts, which model...).
+    const started = Date.now();
+    const meta = {};
     // Small helper: turns a JavaScript object into JSON and sends it with a status code.
     const send = (status, payload) => {
       const text = JSON.stringify(payload);
       res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(text) });
       res.end(text);
+      // The log line is how you can tell the proxy is really being used and is healthy.
+      // It holds only counts and timing; the embedded text is never written anywhere.
+      if (cfg.logRequests) {
+        console.log(JSON.stringify({ at: new Date().toISOString(), method: req.method,
+          path: String(req.url).split('?')[0], status, ms: Date.now() - started, ...meta }));
+      }
     };
     try {
       // The routes, checked in order. /health is open so a monitor can ping it without a
@@ -85,8 +94,11 @@ export function createHandler(cfg, tokens, deps = {}) {
         // 'await' pauses here until each step finishes. A failure in any step jumps to the
         // catch block below.
         const parsed = parseEmbeddingsRequest(await readBody(req, cfg.maxBodyBytes));
+        meta.inputs = parsed.input.length;
         const out = await embedTexts(cfg, tokens, parsed.input,
           { model: parsed.model, inputType: parsed.inputType, dimensions: parsed.dimensions }, deps);
+        meta.model = out.model;
+        meta.tokens = out.tokenCount;
         return send(200, buildResponse(out.model, out.vectors, out.tokenCount, parsed.encodingFormat));
       }
       return send(404, errorBody('not found', 'invalid_request_error', 'not_found'));

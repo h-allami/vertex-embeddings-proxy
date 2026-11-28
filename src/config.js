@@ -26,5 +26,7 @@ export function loadConfig(env = process.env) {
     maxBodyBytes: Number(env.MAX_BODY_BYTES || 2000000),
     proxyToken: env.PROXY_API_KEY || '',
     allowNonLoopback: env.ALLOW_NON_LOOPBACK === '1',
+    // One log line per request (counts and timing only, never the text). LOG_REQUESTS=0 turns it off.
+    logRequests: env.LOG_REQUESTS !== '0',
   };
 }

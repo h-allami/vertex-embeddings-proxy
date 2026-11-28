@@ -63,3 +63,24 @@ test('unknown paths give 404', async () => {
     assert.equal((await fetch(base + '/nope')).status, 404);
   });
 });
+
+test('a request log line has counts and timing but never the text', async () => {
+  const lines = [];
+  const original = console.log;
+  console.log = (line) => lines.push(String(line));
+  try {
+    const deps = { fetch: async (url, init) => jsonResponse(200, prediction(JSON.parse(init.body).instances.length)) };
+    await withServer({ logRequests: true }, deps, async (base) => {
+      await post(base, { input: ['super secret sentence', 'another one'] });
+    });
+  } finally {
+    console.log = original;
+  }
+  assert.equal(lines.length, 1);
+  const entry = JSON.parse(lines[0]);
+  assert.equal(entry.path, '/v1/embeddings');
+  assert.equal(entry.status, 200);
+  assert.equal(entry.inputs, 2);
+  assert.equal(entry.tokens, 4);
+  assert.ok(!lines[0].includes('secret'));
+});
