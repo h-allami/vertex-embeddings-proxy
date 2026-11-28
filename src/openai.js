@@ -1,3 +1,6 @@
+// openai.js: the OpenAI-compatible side of the proxy.
+// It does two jobs: check that an incoming request is well formed (and turn it into a clean
+// object), and build the reply in the exact shape OpenAI clients expect.
 export class RequestError extends Error {
   constructor(status, message, code) {
     super(message);
@@ -35,6 +38,9 @@ export function parseEmbeddingsRequest(raw) {
   return { model: body.model, input, dimensions, encodingFormat, inputType: body.input_type };
 }
 
+// Some clients ask for encoding_format "base64". We store each number as a 4-byte float
+// (Float32Array), take its raw bytes, and write those bytes as base64 text. The client
+// reverses this to get the numbers back; the test does the same round trip.
 export function toBase64(vector) {
   return Buffer.from(new Float32Array(vector).buffer).toString('base64');
 }
