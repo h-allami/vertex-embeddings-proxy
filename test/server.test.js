@@ -71,7 +71,7 @@ test('a request log line has counts and timing but never the text', async () => 
   try {
     const deps = { fetch: async (url, init) => jsonResponse(200, prediction(JSON.parse(init.body).instances.length)) };
     await withServer({ logRequests: true }, deps, async (base) => {
-      await post(base, { input: ['super secret sentence', 'another one'] });
+      await post(base, { input: ['super secret sentence', 'another one'], input_type: 'document' });
     });
   } finally {
     console.log = original;
@@ -82,5 +82,6 @@ test('a request log line has counts and timing but never the text', async () => 
   assert.equal(entry.status, 200);
   assert.equal(entry.inputs, 2);
   assert.equal(entry.tokens, 4);
+  assert.equal(entry.inputType, 'document');
   assert.ok(!lines[0].includes('secret'));
 });

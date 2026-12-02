@@ -95,6 +95,8 @@ export function createHandler(cfg, tokens, deps = {}) {
         // catch block below.
         const parsed = parseEmbeddingsRequest(await readBody(req, cfg.maxBodyBytes));
         meta.inputs = parsed.input.length;
+        // Which kind of text this is (query, document, passage or none). Only the label is logged, never the text.
+        meta.inputType = parsed.inputType || 'none';
         const out = await embedTexts(cfg, tokens, parsed.input,
           { model: parsed.model, inputType: parsed.inputType, dimensions: parsed.dimensions }, deps);
         meta.model = out.model;
