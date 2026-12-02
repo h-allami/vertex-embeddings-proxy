@@ -18,7 +18,7 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
 import { loadConfig } from './config.js';
-import { createTokenSource } from './auth.js';
+import { createCredentialSource } from './auth.js';
 import { embedTexts, UpstreamError } from './vertex.js';
 import { parseEmbeddingsRequest, buildResponse, errorBody, RequestError } from './openai.js';
 
@@ -128,7 +128,7 @@ export function start(env = process.env) {
   if (!loopback && !cfg.allowNonLoopback) {
     throw new Error('refusing to listen on ' + cfg.host + ' (set ALLOW_NON_LOOPBACK=1 to override)');
   }
-  const tokens = createTokenSource(cfg.key);
+  const tokens = createCredentialSource(cfg.key);
   const server = http.createServer(createHandler(cfg, tokens));
   server.listen(cfg.port, cfg.host, () => {
     console.log('vertex-embeddings-proxy listening on http://' + cfg.host + ':' + cfg.port +

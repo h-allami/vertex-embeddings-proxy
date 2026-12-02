@@ -80,6 +80,15 @@ node scripts/live-test.mjs  # manual test against real Vertex (needs the environ
 
 LiteLLM can also expose Vertex embeddings behind an OpenAI-style API. It is broader and heavier. This project is intentionally small enough to read in one sitting.
 
+## Workload identity federation (no key file)
+
+Instead of a service account key you can point `GOOGLE_APPLICATION_CREDENTIALS` at a WIF credential file (`"type": "external_account"`, the kind `gcloud iam workload-identity-pools create-cred-config` produces). There is no private key: the proxy reads a token issued by your identity provider (for example Microsoft Entra ID) from a file, swaps it at Google's Security Token Service for a short-lived token, and, if the file names a service account, impersonates it.
+
+- Only file-based sources (`credential_source.file`, text or JSON) are supported, not URL or executable sources.
+- The token file is re-read on every refresh, so whatever renews it keeps the proxy working. If the token in it has expired, the proxy logs `STS token exchange returned HTTP 400 (invalid_grant)` (status and error code only, never a token).
+- `token_url` and `service_account_impersonation_url` must be https addresses on `googleapis.com`.
+- `GOOGLE_CLOUD_PROJECT` must be set, because a WIF file has no project id.
+
 ## License
 
 MIT
