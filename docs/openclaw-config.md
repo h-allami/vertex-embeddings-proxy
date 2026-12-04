@@ -15,7 +15,7 @@ openclaw config set agents.entries.<id>.memory.search.fallback none
 openclaw config set agents.entries.<id>.memory.search.enabled true --strict-json
 ```
 
-Notes, checked against OpenClaw 2026.11.6 docs and source:
+Notes, checked against OpenClaw 2026.11.6 docs and source, and used with 2026.11.10 and 2026.12.2:
 
 - `remote.baseUrl` and `remote.apiKey` are the documented fields for a custom OpenAI-compatible endpoint. Configured custom and local origins are trusted by default for openai-compatible embeddings; a `models.providers.<id>.request.allowPrivateNetwork: false` on that provider would block them.
 - `fallback none` means a failure stays a failure instead of silently using another embedding provider.

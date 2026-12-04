@@ -77,7 +77,7 @@ export function createTokenSource(key, fetchImpl = fetch, clock = () => Date.now
 // Workload identity federation (credential file with type "external_account").
 //
 // How it works:
-//   1. Some other identity provider (here Microsoft Entra ID) has already issued a token that
+//   1. Some other identity provider (for example Microsoft Entra ID) has already issued a token that
 //      says who we are. Something else keeps that token in a file; we only read the file.
 //   2. We send that token to Google's Security Token Service (STS). Google checks it against
 //      the workload identity pool that the owner set up and replies with a short-lived

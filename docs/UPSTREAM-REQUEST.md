@@ -38,7 +38,17 @@ Add a Vertex embedding branch to the bundled Google plugin (or a separate plugin
 
 - AI Studio API key: works with the current adapter but sits outside the enterprise project's governance.
 - Local embeddings (llama.cpp, EmbeddingGemma): fine for small stores, but the data then lives on the Gateway host and the embedding model differs from the chat provider.
-- An OpenAI-compatible proxy in front of Vertex (LiteLLM, or a small purpose-built service): works today. A reference implementation is at vertex-embeddings-proxy (link to be added when published). Native support would remove an extra always-on service.
+- An OpenAI-compatible proxy in front of Vertex (LiteLLM, or a small purpose-built service): works today. A reference implementation (MIT, no dependencies, 35 tests) is at https://github.com/h-allami/vertex-embeddings-proxy. Native support would remove an extra always-on service.
+
+## Working today with the proxy
+
+With `memory.search.provider: openai-compatible`, `model: gemini-embedding-001`, `queryInputType: query` and `documentInputType: document`, a full reindex and memory searches succeed. The proxy's per-request log (counts only, never the text) shows the input types arriving and Vertex answering HTTP 200:
+
+```
+{"at":"2026-12-04T07:32:51.090Z","method":"POST","path":"/v1/embeddings","status":200,"ms":2699,"inputs":2,"inputType":"document","model":"gemini-embedding-001","tokens":778}
+{"at":"2026-12-04T07:32:52.857Z","method":"POST","path":"/v1/embeddings","status":200,"ms":1704,"inputs":1,"inputType":"document","model":"gemini-embedding-001","tokens":131}
+{"at":"2026-12-04T07:33:41.332Z","method":"POST","path":"/v1/embeddings","status":200,"ms":1975,"inputs":1,"inputType":"document","model":"gemini-embedding-001","tokens":304}
+```
 
 ## Impact
 
@@ -46,4 +56,4 @@ Enterprise and regulated users keep embeddings inside their own cloud tenant and
 
 ## Environment
 
-OpenClaw 2026.11.6, macOS, Node 26, Vertex AI project in the global location, service account with the Vertex AI user role.
+First reproduced on OpenClaw 2026.11.6; the proxy workaround has run on 2026.11.10 and 2026.12.2 (macOS, Node 26), Vertex AI project in the global location, service account with the Vertex AI user role. The 2026.11.11 to 2026.12.2 changelogs contain no native Vertex embedding support; the only related change is that an OpenAI-compatible endpoint that refuses embedding requests now degrades to keyword search.

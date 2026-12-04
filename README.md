@@ -65,6 +65,11 @@ Only embedding models are accepted (the model name must contain `embedding`), so
 - `gemini-embedding-001`: 3072 dimensions by default, `outputDimensionality` works (tested 768); batches of 32 worked.
 - Both worked on `global` and `me-central1` in the project we tested. Availability varies by project and region.
 
+## Tested with
+
+- OpenClaw 2026.11.10 and 2026.12.2 (memory search through an `openai-compatible` embedding provider), macOS, Node 26.
+- Google Cloud project in the `global` location, service account with the Vertex AI user role, models `gemini-embedding-001` and `text-embedding-005`.
+
 ## Using it with OpenClaw
 
 See [docs/openclaw-config.md](docs/openclaw-config.md).
